@@ -1,5 +1,8 @@
 # Files to be ignored when packaging the extension
 
+# CI configuration
+.github/**
+
 .vscode/**
 .vscode-test/**
 **/.vscode-test.*
