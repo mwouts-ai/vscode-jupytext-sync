@@ -79,6 +79,108 @@ test("untrusted discovery and sync entry points return before reading configurat
   assert.equal(await jupytext.ensurePythonAndJupytext(true), undefined)
 })
 
+test("automatic discovery probes only Python from the host PATH", async () => {
+  const {load, python} = loadExtension(true, {
+    window: {createOutputChannel: () => ({appendLine() {}})},
+  })
+  const jupytext = load(path.resolve(__dirname, "../out/jupytext.js"))
+  const candidates = []
+  python.resolvePythonExecutable = async ([candidate]) => {
+    candidates.push(candidate)
+    return candidate
+  }
+  python.runCommand = async () => "1.19.0"
+  const versions = await jupytext.getAvailableVersions()
+  assert.deepEqual(candidates, ["python", "python3"])
+  assert.equal(versions.length, 2)
+})
+
+test("a User interpreter setting can select a project virtual environment", async () => {
+  const {load, python} = loadExtension(true, {
+    workspace: {
+      isTrusted: true,
+      workspaceFolders: [{uri: {fsPath: "/project"}}],
+      getConfiguration(section) {
+        assert.equal(section, "jupytextSync")
+        return {
+          get(key) {
+            assert.equal(key, "pythonExecutable")
+            return "${workspaceFolder}/.venv/bin/python"
+          },
+        }
+      },
+    },
+    window: {createOutputChannel: () => ({appendLine() {}})},
+  })
+  const jupytext = load(path.resolve(__dirname, "../out/jupytext.js"))
+  const interpreter = "/project/.venv/bin/python"
+  python.resolvePythonExecutable = async ([candidate]) => {
+    assert.equal(candidate, interpreter)
+    return candidate
+  }
+  python.runCommand = async () => "1.19.0"
+  const selected = await jupytext.validatePythonAndJupytext(false)
+  assert.equal(selected.executable, interpreter)
+})
+
+test("closing an auto-created notebook in Restricted Mode keeps the file", async () => {
+  class Uri {
+    constructor(fsPath) {
+      this.fsPath = fsPath
+      this.scheme = "file"
+    }
+    static parse(value) {
+      return new Uri(value)
+    }
+  }
+  const notebook = {uri: new Uri("/project/paired.ipynb")}
+  const trashed = []
+  const state = new Map()
+  const disposable = {dispose() {}}
+  let closeNotebook
+  const {load, vscode} = loadExtension(false, {
+    Uri,
+    commands: {executeCommand() {}, registerCommand: () => disposable},
+    window: {createOutputChannel: () => ({appendLine() {}}), showInformationMessage() {}},
+    workspace: {
+      isTrusted: false,
+      fs: {async delete(uri, options) { trashed.push({uri, options}) }},
+      getConfiguration: () => ({get(key, fallback) {
+        if (key === "deleteOnNotebookClose") return "if auto created"
+        if (key === "syncDocuments") return {}
+        return fallback
+      }}),
+      onDidChangeConfiguration: () => disposable,
+      onDidGrantWorkspaceTrust: () => disposable,
+      onDidCloseNotebookDocument(handler) {
+        closeNotebook = handler
+        return disposable
+      },
+    },
+  })
+  const jupytext = load(path.resolve(__dirname, "../out/jupytext.js"))
+  const {activate} = load(path.resolve(__dirname, "../out/extension.js"))
+  const workspaceState = {
+    get: (key, fallback) => state.get(key) ?? fallback,
+    update: (key, value) => state.set(key, value),
+  }
+  await activate({subscriptions: [], workspaceState})
+  jupytext.markNotebookAsAutoCreated(notebook.uri)
+  await closeNotebook(notebook)
+  assert.equal(trashed.length, 0)
+  assert.equal(jupytext.isNotebookAutoCreated(notebook.uri), false)
+
+  vscode.workspace.isTrusted = true
+  await closeNotebook(notebook)
+  assert.equal(trashed.length, 0)
+
+  jupytext.markNotebookAsAutoCreated(notebook.uri)
+  await closeNotebook(notebook)
+  assert.equal(trashed.length, 1)
+  assert.equal(trashed[0].uri, notebook.uri)
+  assert.equal(trashed[0].options.useTrash, true)
+})
+
 test("migration notices name ignored settings once without copying their values", async () => {
   const files = new Map([
     ["/one/.vscode/settings.json", `{

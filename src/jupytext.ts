@@ -1,6 +1,6 @@
 import * as vscode from "vscode"
 import {config, defaultNotebookDir} from "./constants"
-import {getPythonPaths, runCommand, resolvePythonExecutable, getPythonFromConfig} from "./python"
+import {runCommand, resolvePythonExecutable, getPythonFromConfig} from "./python"
 import {getJConsole} from "./constants"
 import * as path from "path"
 import * as fs from "fs"
@@ -111,8 +111,8 @@ export function setJupytext(
 }
 
 export async function getAvailableVersions(): Promise<Jupytext[]> {
-  const pythonPaths = await getPythonPaths()
-  const versions = await Promise.all(pythonPaths.map(resolveJupytext))
+  // Python extension settings and discovered environments can come from the workspace.
+  const versions = await Promise.all(["python", "python3"].map(resolveJupytext))
   let msg = "Verifying Jupytext versions:\n"
   for (const {python, executable, jupytextVersion} of versions) {
     msg += `Option: ${python} (${executable}) jupytext=${jupytextVersion}\n`

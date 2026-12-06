@@ -28,7 +28,6 @@ The extension activates when VS Code has finished starting up (`onStartupFinishe
 
 - **Python**: You need a Python installation.
 - **Jupytext**: The `jupytext` Python package must be installed in the Python environment used by the extension.
-- **VS Code Microsoft Python Extension (Recommended)**: For the best experience with automatic Python environment detection, it is recommended to have the Microsoft Python extension installed ([open in VSCode](vscode:extension/ms-python.python) / [open on marketplace](https://marketplace.visualstudio.com/items?itemName=ms-python.python)).
 
 ## Features
 
@@ -52,8 +51,8 @@ This extension solves several common annoyances and provides handy features for 
   - Toggle cells to raw format and back to default code. Keyboard shortcuts available.
 - **Compact Notebook Layout**: A command to apply a suggested VSCode settings for a more compact notebook layout, similar to traditional Jupyter interfaces.
 - **Python Interpreter Flexibility**:
-  - Attempts are made to automatically discover Python executables that are able to invoke Jupytext. If the Microsoft Python extension is installed ([open in VSCode](vscode:extension/ms-python.python) / [open on marketplace](https://marketplace.visualstudio.com/items?itemName=ms-python.python)), its selected interpreter and other discovered environments (e.g., `venv`, `conda`) are considered.
-  - Allows you to configure a custom Python executable path for `jupytext` if needed (via the `jupytextSync.pythonExecutable` setting).
+  - Automatically checks `python` and `python3` on VS Code's `PATH` for Jupytext.
+  - Use the `jupytextSync.pythonExecutable` setting to select an interpreter explicitly, including one in a project virtual environment.
   - You can use the "**Jupytext: Locate Python and Jupytext**" command or check the extension logs ("**Jupytext: Show Logs**" command) to see which Python environment is being used.
 
 ## Recommended Workflow
@@ -80,13 +79,13 @@ This extension solves several common annoyances and provides handy features for 
 
 #### Workspace Trust and settings migration
 
-Python discovery, pairing and synchronization require a trusted workspace. Notebook cell editing remains available in Restricted Mode.
+Python discovery, pairing, synchronization and close-time notebook cleanup require a trusted workspace. Notebook cell editing remains available in Restricted Mode.
 
 The settings `jupytextSync.pythonExecutable`, `jupytextSync.setFormatsArgs` and `jupytextSync.syncArgs` control the executable and arguments used during automatic sync. Repository-controlled values could point to a malicious script or pass arguments that execute code when you save a file. Requiring User settings keeps this execution configuration under your control, even if a trusted repository later changes its settings.
 
 These settings apply at User or Remote User scope only. After an upgrade, Jupytext Sync shows a one-time notice in trusted workspaces that still contain any of these settings. Review the overrides in `.vscode/settings.json` or the `settings` section of your `.code-workspace` file.
 
-Open VS Code Settings and select **User**, or **Remote** when connected to a remote environment such as a dev container. Copy only the overrides you want to apply across projects in that environment. For a project-specific Python path, try automatic discovery first and use **Jupytext: Show Logs** to check which interpreter was selected. Remove the old workspace or folder entries once you have verified the new configuration.
+Open VS Code Settings and select **User**, or **Remote** when connected to a remote environment such as a dev container. Copy only the overrides you want to apply across projects in that environment. To use a project virtual environment, set `jupytextSync.pythonExecutable` to `${workspaceFolder}/.venv/bin/python` on Linux or macOS, or `${workspaceFolder}/.venv/Scripts/python.exe` on Windows. Use **Jupytext: Show Logs** to verify the interpreter, then remove the old workspace or folder entries.
 
 #### Settings reference
 
@@ -95,7 +94,7 @@ You can configure the extension's behavior via VSCode settings (search for `jupy
 - **`jupytextSync.pythonExecutable`**:
   - **Description**: The path to the Python executable used to invoke `jupytext`.
   - **Details**: Jupytext Sync requires a Python executable with the `jupytext` package installed.
-    - _Automatic discovery_: If not specified, the extension attempts to find a suitable Python executable on first use. If the Microsoft Python extension is installed, its selected interpreter and other known environments are checked. Otherwise, it looks for `python` and `python3` in your system `$PATH`. The one providing the highest `jupytext` version is preferred. Command-triggered failures display an actionable warning; failures from automatic editor events are logged without a notification.
+    - _Automatic discovery_: With this setting empty, Jupytext Sync checks `python` and `python3` on VS Code's `PATH` and prefers the interpreter with the highest Jupytext version. Command-triggered failures display a warning. Failures from automatic editor events appear in the logs.
     - _Manual override_: Specify an absolute path or a command (e.g., `python3`). If using a command, ensure your VS Code instance inherits the correct `$PATH` (launching from an activated terminal might be necessary for virtual environments).
     - _Variable expansion_: The setting supports variable expansion for portability:
       - `${userHome}`: Expands to the user's home directory
@@ -111,7 +110,7 @@ You can configure the extension's behavior via VSCode settings (search for `jupy
     - `"ask"`: Always ask for confirmation before deleting.
     - `"yes"`: Always delete if the notebook has paired formats.
     - `"if auto created"`: Only delete if the notebook was auto-created by this extension via "Open paired Notebook".
-  - **Details**: Deleted files are moved to the system trash/recycle bin and can be recovered. This feature is designed for workflows where the `.ipynb` file is generated from source text files (e.g., `.py`, `.md`) and the text file is the primary source of truth.
+  - **Details**: Cleanup runs in trusted workspaces. Deleted files are moved to the system trash/recycle bin and can be recovered. This feature is designed for workflows where the `.ipynb` file is generated from source text files (e.g., `.py`, `.md`) and the text file is the primary source of truth.
   - **Default**: `"never"`
 
 - **`jupytextSync.syncDocuments`**:

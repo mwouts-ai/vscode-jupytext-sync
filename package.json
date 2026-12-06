@@ -55,7 +55,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Python discovery, pairing and synchronization require a trusted workspace. Notebook cell editing remains available in Restricted Mode.",
+      "description": "Python discovery, pairing, synchronization and close-time notebook cleanup require a trusted workspace. Notebook cell editing remains available in Restricted Mode.",
       "restrictedConfigurations": [
         "jupytextSync.pythonExecutable",
         "jupytextSync.setFormatsArgs",
@@ -71,7 +71,7 @@
           "scope": "machine",
           "type": "string",
           "default": "",
-          "markdownDescription": "The path to the Python executable used to invoke [`jupytext`](https://jupytext.readthedocs.io).\n\nJupytext Sync requires a Python executable to be installed along with the `jupytext` package.\n\n**Automatic discovery:** If not specified in your User settings, Jupytext Sync attempts to find a Python executable that has `jupytext` installed. If you have the Microsoft Python extension installed ([open in VSCode](vscode:extension/ms-python.python) / [open on marketplace](https://marketplace.visualstudio.com/items?itemName=ms-python.python)), Jupytext will be able to detect Python virtual environments (e.g., `venv`, `conda`, `virtualenv`, etc.), besides the `python` and `python3` from your `$PATH`. If more than one Python executable is found, the one that provides the highest version of `jupytext` is selected.\nTip: If you would like to know if Jupytext Sync found your python executable(s), you can check the logs in the [_Jupytext Sync Output_](command:jupytextSync.showLogs) panel.\n\n**Manual override:** If the automatic discovery failed or you want to use a different Python executable, you can specify the path to the Python executable.\nAlternatively, you can set it to, e.g., `python3` if you want to use the `python3` from your `$PATH`. For this to work as expected, you might have to launch VSCode from terminal, otherwise `$PATH` might differ from what you are used to in the terminal. If you use a virtual python environment, you have to activate it first.\n\n**Variables:** `${workspaceFolder}` is replaced with the workspace folder path, `${userHome}` with the user's home directory, `${env:VAR_NAME}` with the value of environment variable `VAR_NAME`.",
+          "markdownDescription": "The path to the Python executable used to invoke [`jupytext`](https://jupytext.readthedocs.io). Install Jupytext in that environment.\n\n**Automatic discovery** checks `python` and `python3` on VS Code's `PATH` when this setting is empty and prefers the interpreter with the highest Jupytext version.\n\n**Explicit selection** uses an executable or a command from your User or Remote User settings. For a project virtual environment, use `${workspaceFolder}/.venv/bin/python` on Linux or macOS, or `${workspaceFolder}/.venv/Scripts/python.exe` on Windows. `${userHome}` and `${env:VAR_NAME}` are also supported.\n\nUse [Jupytext: Show Logs](command:jupytextSync.showLogs) to see which interpreter is in use.",
           "order": 0
         },
         "jupytextSync.deleteOnNotebookClose": {
@@ -89,7 +89,7 @@
             "Always delete if the notebook has paired formats",
             "Only delete if the notebook was auto-created by this extension via 'Open paired Notebook'"
           ],
-          "markdownDescription": "Control whether to delete the `.ipynb` notebook file when closing a paired notebook editor.\n\nDeleted files are moved to the system trash/recycle bin and can be recovered.\n\nThis feature is designed for workflows where the `.ipynb` file is generated from source text files (e.g., `.py`, `.md`) and the text file is the primary source of truth.\n\nHover over each option for a detailed description.",
+          "markdownDescription": "Control whether to delete the `.ipynb` notebook file when closing a paired notebook editor in a trusted workspace.\n\nDeleted files are moved to the system trash/recycle bin and can be recovered.\n\nThis feature is designed for workflows where the `.ipynb` file is generated from source text files (e.g., `.py`, `.md`) and the text file is the primary source of truth.\n\nHover over each option for a detailed description.",
           "order": 1
         },
         "jupytextSync.syncDocuments": {
@@ -482,7 +482,6 @@
     "ovsx": "^0.10.2"
   },
   "dependencies": {
-    "@vscode/python-extension": "^1.0.5",
     "jsonc-parser": "^3.3.1"
   }
 }

@@ -216,7 +216,7 @@ async function handleNotebookCloseInternal(uri: vscode.Uri, deleteOnClose: strin
       }
     }
 
-    if (!shouldDelete) {
+    if (!shouldDelete || !vscode.workspace.isTrusted) {
       return
     }
 
@@ -238,6 +238,11 @@ async function handleNotebookCloseInternal(uri: vscode.Uri, deleteOnClose: strin
         return
       }
       // Else delete
+    }
+
+    // Trust may have changed while the confirmation was open.
+    if (!vscode.workspace.isTrusted) {
+      return
     }
 
     // Delete the file by moving it to trash
@@ -267,6 +272,11 @@ async function handleNotebookCloseInternal(uri: vscode.Uri, deleteOnClose: strin
 async function handleNotebookClose(document: vscode.NotebookDocument) {
   const logPrefix = makeLogPrefix("onDidCloseNotebookDocument")
   const uri = document.uri
+  if (!vscode.workspace.isTrusted) {
+    // A later close must preserve any edits made while automatic sync was paused.
+    unmarkNotebookAsAutoCreated(uri, logPrefix)
+    return
+  }
   getJConsole().appendLine(`${logPrefix}Notebook closed: ${uri}`)
   const deleteOnClose = config().get<string>("deleteOnNotebookClose", "if auto created")
   if (deleteOnClose === "never") {

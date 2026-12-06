@@ -1,7 +1,6 @@
 // Inspired from https://github.com/parmentelat/vscode-jupytext
 import {spawn} from "child_process"
 import * as vscode from "vscode"
-import {PythonExtension} from "@vscode/python-extension"
 import {getJConsole, config} from "./constants"
 
 export function getPythonFromConfig(): string | undefined {
@@ -127,52 +126,4 @@ export async function runCommand(cmdArgs: string[], cwd?: string): Promise<strin
       resolve(stdout)
     })
   })
-}
-
-async function getPythonEnvsViaMsPython() {
-  // Attempt to load the MS Python extension, should succeed if it's installed
-  const pythonExt = vscode.extensions.getExtension<PythonExtension>("ms-python.python")
-  const msgPrefix = "Skipping Python discovering via ms-python.python extension"
-  if (!pythonExt) {
-    const msg = `${msgPrefix}: not installed.`
-    getJConsole().appendLine(msg)
-    return undefined
-  }
-
-  // Activate the extension if not already active
-  let pythonApi: PythonExtension
-  try {
-    pythonApi = pythonExt.isActive ? pythonExt.exports : await pythonExt.activate()
-  } catch (ex) {
-    const msg = `${msgPrefix}, failed to activate: ${ex}`
-    console.error(msg, ex)
-    getJConsole().appendLine(msg)
-    return undefined
-  }
-
-  const envs = pythonApi.environments
-  return envs.known
-}
-
-async function getPythonPathsViaMsPython() {
-  const pythonEnvs = await getPythonEnvsViaMsPython()
-  if (!pythonEnvs) {
-    return []
-  }
-  return pythonEnvs.map((env) => env.path)
-}
-
-function getSystemPythonPaths() {
-  return ["python", "python3"]
-}
-
-export async function getPythonPaths() {
-  const pythonPath = config("python").get<string>("defaultInterpreterPath")
-  const pythonPaths = new Set([
-    ...(await getPythonPathsViaMsPython()),
-    ...getSystemPythonPaths(),
-    ...(pythonPath ? [pythonPath] : []),
-  ])
-  console.debug("pythonPaths", pythonPaths)
-  return Array.from(pythonPaths)
 }
